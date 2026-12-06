@@ -18,6 +18,9 @@ import { RecordGroupChip } from '@/object-record/record-group/components/RecordG
 import { recordIndexAggregateDisplayLabelComponentState } from '@/object-record/record-index/states/recordIndexAggregateDisplayLabelComponentState';
 import { recordIndexAggregateDisplayValueForGroupValueComponentFamilyState } from '@/object-record/record-index/states/recordIndexAggregateDisplayValueForGroupValueComponentFamilyState';
 import { RecordTableWidgetContext } from '@/object-record/record-table-widget/contexts/RecordTableWidgetContext';
+// WEBMATRIX: double total « OT · MRR » (kanban des opportunités)
+import { WebmatrixDualAggregateLabel } from '@/object-record/record-index/webmatrix/WebmatrixDualAggregateLabel';
+import { webmatrixDualAggregateDisplayValueForGroupValueComponentFamilyState } from '@/object-record/record-index/webmatrix/webmatrixDualAggregateDisplayValueForGroupValueComponentFamilyState';
 import { useIsRecordTableWidgetAggregateNonInteractive } from '@/object-record/record-table-widget/hooks/useIsRecordTableWidgetAggregateNonInteractive';
 import { useCreateNewIndexRecord } from '@/object-record/record-table/hooks/useCreateNewIndexRecord';
 import { canCreateRecordsForObjectMetadataItem } from '@/object-record/utils/canCreateRecordsForObjectMetadataItem';
@@ -189,6 +192,12 @@ export const RecordBoardColumnHeader = () => {
       { groupValue: columnDefinition?.value ?? '' },
     );
 
+  // WEBMATRIX: double total « OT · MRR » ; null = affichage standard de Twenty
+  const webmatrixDualAggregateDisplayValue = useAtomComponentFamilyStateValue(
+    webmatrixDualAggregateDisplayValueForGroupValueComponentFamilyState,
+    { groupValue: columnDefinition?.value ?? '' },
+  );
+
   const recordIndexAggregateDisplayLabel = useAtomComponentStateValue(
     recordIndexAggregateDisplayLabelComponentState,
   );
@@ -255,17 +264,27 @@ export const RecordBoardColumnHeader = () => {
                 )}
               </StyledDropdownContainer>
 
-              <StyledAggregateDropdownContainer
-                isNonInteractive={isAggregateDropdownNonInteractive}
-                inert={isAggregateDropdownNonInteractive || undefined}
-              >
-                <RecordGroupAggregateDropdown
-                  aggregateValue={recordIndexAggregateDisplayValueForGroupValue}
-                  dropdownId={`record-board-column-aggregate-dropdown-${columnDefinition.id}`}
-                  objectMetadataItem={objectMetadataItem}
-                  aggregateLabel={recordIndexAggregateDisplayLabel}
+              {/* WEBMATRIX: double total « OT · MRR » à la place du total unique */}
+              {isDefined(webmatrixDualAggregateDisplayValue) ? (
+                <WebmatrixDualAggregateLabel
+                  oneTime={webmatrixDualAggregateDisplayValue.oneTime}
+                  monthly={webmatrixDualAggregateDisplayValue.monthly}
                 />
-              </StyledAggregateDropdownContainer>
+              ) : (
+                <StyledAggregateDropdownContainer
+                  isNonInteractive={isAggregateDropdownNonInteractive}
+                  inert={isAggregateDropdownNonInteractive || undefined}
+                >
+                  <RecordGroupAggregateDropdown
+                    aggregateValue={
+                      recordIndexAggregateDisplayValueForGroupValue
+                    }
+                    dropdownId={`record-board-column-aggregate-dropdown-${columnDefinition.id}`}
+                    objectMetadataItem={objectMetadataItem}
+                    aggregateLabel={recordIndexAggregateDisplayLabel}
+                  />
+                </StyledAggregateDropdownContainer>
+              )}
             </StyledLeftContainer>
             {!isRecordBoardViewSettingsReadOnly && (
               <StyledHeaderActions

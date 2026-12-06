@@ -1,4 +1,6 @@
 import { RecordIndexGroupAggregateQueryEffect } from '@/object-record/record-index/components/RecordIndexGroupAggregateQueryEffect';
+// WEBMATRIX: double total « OT · MRR » (kanban des opportunités)
+import { WebmatrixOpportunityDualAggregateDataLoader } from '@/object-record/record-index/webmatrix/WebmatrixOpportunityDualAggregateEffect';
 import { recordIndexGroupAggregateFieldMetadataItemComponentState } from '@/object-record/record-index/states/recordIndexGroupAggregateFieldMetadataItemComponentState';
 import { recordIndexGroupAggregateOperationComponentState } from '@/object-record/record-index/states/recordIndexGroupAggregateOperationComponentState';
 import { recordIndexGroupFieldMetadataItemComponentState } from '@/object-record/record-index/states/recordIndexGroupFieldMetadataComponentState';
@@ -27,12 +29,18 @@ export const RecordIndexGroupAggregatesDataLoader = () => {
   }
 
   return (
-    <RecordIndexGroupAggregateQueryEffect
-      recordIndexGroupFieldMetadataItem={recordIndexGroupFieldMetadataItem}
-      recordIndexGroupAggregateFieldMetadataItem={
-        recordIndexGroupAggregateFieldMetadataItem
-      }
-      recordIndexGroupAggregateOperation={recordIndexGroupAggregateOperation}
-    />
+    <>
+      {/* WEBMATRIX: double total « OT · MRR » (kanban des opportunités) */}
+      <WebmatrixOpportunityDualAggregateDataLoader
+        groupByFieldMetadataItem={recordIndexGroupFieldMetadataItem}
+      />
+      <RecordIndexGroupAggregateQueryEffect
+        recordIndexGroupFieldMetadataItem={recordIndexGroupFieldMetadataItem}
+        recordIndexGroupAggregateFieldMetadataItem={
+          recordIndexGroupAggregateFieldMetadataItem
+        }
+        recordIndexGroupAggregateOperation={recordIndexGroupAggregateOperation}
+      />
+    </>
   );
 };
