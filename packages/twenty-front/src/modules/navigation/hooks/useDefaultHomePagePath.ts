@@ -24,10 +24,19 @@ import { useCallback, useMemo } from 'react';
 import { AppPath, SettingsPath } from 'twenty-shared/types';
 import { getAppPath, getSettingsPath, isDefined } from 'twenty-shared/utils';
 import { FeatureFlagKey } from '~/generated-metadata/graphql';
+// WEBMATRIX: page d'arrivée et onglet Home = dashboard « Accueil »
+import { useWebmatrixHomeDashboardPath } from '@/navigation/webmatrix/webmatrixHomeDashboard';
 
 export const useDefaultHomePagePath = () => {
   const currentUser = useAtomStateValue(currentUserState);
   const isMobile = useIsMobile();
+  // WEBMATRIX: dashboard « Accueil » s'il existe (sinon comportement normal de Twenty)
+  const {
+    webmatrixHomeDashboardPath,
+    loading: isWebmatrixHomeDashboardLoading,
+  } = useWebmatrixHomeDashboardPath({
+    skip: !isDefined(currentUser) || isMobile,
+  });
   const { objectPermissionsByObjectMetadataId } = useObjectPermissions();
   const metadataStore = useAtomFamilyStateValue(
     metadataStoreState,
@@ -145,6 +154,15 @@ export const useDefaultHomePagePath = () => {
       return AppPath.Index;
     }
 
+    // WEBMATRIX: le dashboard « Accueil » passe avant la première ligne du menu
+    if (isDefined(webmatrixHomeDashboardPath)) {
+      return webmatrixHomeDashboardPath;
+    }
+
+    if (isWebmatrixHomeDashboardLoading) {
+      return AppPath.Index;
+    }
+
     if (isEmpty(readableNonSystemObjectMetadataItems)) {
       return getSettingsPath(SettingsPath.ProfilePage);
     }
@@ -172,6 +190,8 @@ export const useDefaultHomePagePath = () => {
     areNavigationMenuItemsLoaded,
     firstNavigationMenuItemLink,
     firstObjectPathInfo,
+    webmatrixHomeDashboardPath,
+    isWebmatrixHomeDashboardLoading,
   ]);
 
   return { defaultHomePagePath };

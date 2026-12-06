@@ -30,6 +30,8 @@ import { useIsFeatureEnabled } from '@/workspace/hooks/useIsFeatureEnabled';
 import { FeatureFlagKey } from '~/generated-metadata/graphql';
 import { useNavigateSettings } from '~/hooks/useNavigateSettings';
 import { isAiModePath } from '~/utils/isAiModePath';
+// WEBMATRIX: l'onglet Home ouvre toujours le dashboard « Accueil »
+import { WEBMATRIX_HOME_DASHBOARD_PATH } from '@/navigation/webmatrix/webmatrixHomeDashboard';
 
 export const useSwitchNavigationDrawerTab = () => {
   const isMobile = useIsMobile();
@@ -116,6 +118,19 @@ export const useSwitchNavigationDrawerTab = () => {
   };
 
   const switchToNavigationMenuTab = (tabId: string | null) => {
+    // WEBMATRIX: Home ouvre toujours le dashboard « Accueil », même si l'on est déjà sur Home
+    // et que l'option « barre latérale personnalisable » est coupée. Le chemin par défaut ne vaut
+    // ce dashboard que s'il existe : sinon on garde le comportement normal de Twenty.
+    if (
+      !isDefined(tabId) &&
+      defaultHomePagePath === WEBMATRIX_HOME_DASHBOARD_PATH
+    ) {
+      setCurrentNavigationMenuTabId(null);
+      store.set(navigationMenuTabIdToOpenFirstItemState.atom, null);
+      openNavigationMenuPage(WEBMATRIX_HOME_DASHBOARD_PATH);
+      return;
+    }
+
     const previousTabId = store.get(currentNavigationMenuTabIdState.atom);
     const shouldOpenTabPage =
       isCustomizableSidebarEnabled &&
