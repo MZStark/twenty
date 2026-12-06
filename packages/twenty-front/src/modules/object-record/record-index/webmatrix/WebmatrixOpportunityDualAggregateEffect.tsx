@@ -1,6 +1,6 @@
-// WEBMATRIX: double total « OT · MRR » en tête des colonnes du kanban des opportunités.
-// Deux requêtes groupées (somme du montant de lancement, somme du montant mensuel) avec les mêmes
-// filtres que la vue (même hook que le total standard de Twenty), résultat rangé par colonne.
+// WEBMATRIX: double total « OT · NN MRR » en tête des colonnes du kanban des opportunités.
+// OT : requête groupée (même hook que le total standard de Twenty). NN MRR : voir
+// useWebmatrixNetNewMonthlyByGroup. Mêmes filtres que la vue dans les deux cas.
 import { type FieldMetadataItem } from '@/object-metadata/types/FieldMetadataItem';
 import { recordGroupDefinitionsComponentSelector } from '@/object-record/record-group/states/selectors/recordGroupDefinitionsComponentSelector';
 import { useRecordIndexContextOrThrow } from '@/object-record/record-index/contexts/RecordIndexContext';
@@ -13,6 +13,7 @@ import {
   WEBMATRIX_DUAL_AGGREGATE_OBJECT_NAME_SINGULAR,
   WEBMATRIX_DUAL_AGGREGATE_ONE_TIME_FIELD_NAME,
 } from '@/object-record/record-index/webmatrix/webmatrixDualAggregateConstants';
+import { useWebmatrixNetNewMonthlyByGroup } from '@/object-record/record-index/webmatrix/useWebmatrixNetNewMonthlyByGroup';
 import { webmatrixDualAggregateDisplayValueForGroupValueComponentFamilyState } from '@/object-record/record-index/webmatrix/webmatrixDualAggregateDisplayValueForGroupValueComponentFamilyState';
 import { useAtomComponentFamilyStateCallbackState } from '@/ui/utilities/state/jotai/hooks/useAtomComponentFamilyStateCallbackState';
 import { useAtomComponentSelectorValue } from '@/ui/utilities/state/jotai/hooks/useAtomComponentSelectorValue';
@@ -44,6 +45,11 @@ export const WebmatrixOpportunityDualAggregateEffect = ({
     groupByFieldMetadataItem,
     recordIndexGroupAggregateFieldMetadataItem: monthlyFieldMetadataItem,
     recordIndexGroupAggregateOperation: AggregateOperations.SUM,
+  });
+
+  const netNewMonthly = useWebmatrixNetNewMonthlyByGroup({
+    objectMetadataItem,
+    groupByFieldMetadataItem,
   });
 
   const { recordAggregateGqlField: oneTimeGqlField } =
@@ -79,7 +85,11 @@ export const WebmatrixOpportunityDualAggregateEffect = ({
       !isDefined(oneTimeQuery.data) ||
       !isDefined(monthlyQuery.data) ||
       !isDefined(oneTimeGqlField) ||
-      !isDefined(monthlyGqlField)
+      !isDefined(monthlyGqlField) ||
+      (netNewMonthly.isAvailable &&
+        (netNewMonthly.loading ||
+          isDefined(netNewMonthly.error) ||
+          !isDefined(netNewMonthly.netNewMicrosByGroupValue)))
     ) {
       return;
     }
@@ -109,9 +119,11 @@ export const WebmatrixOpportunityDualAggregateEffect = ({
         (value) => value.recordGroupValue === recordGroupDefinition.value,
       )?.recordAggregateValue;
 
-      const monthlyRawValue = monthlyValues.find(
-        (value) => value.recordGroupValue === recordGroupDefinition.value,
-      )?.recordAggregateValue;
+      const monthlyRawValue = netNewMonthly.isAvailable
+        ? (netNewMonthly.netNewMicrosByGroupValue?.get(groupValue) ?? 0)
+        : monthlyValues.find(
+            (value) => value.recordGroupValue === recordGroupDefinition.value,
+          )?.recordAggregateValue;
 
       store.set(dualAggregateCallbackState({ groupValue }), {
         oneTime: formatWebmatrixEuroAmountFromMicros(oneTimeRawValue),
@@ -125,6 +137,10 @@ export const WebmatrixOpportunityDualAggregateEffect = ({
     monthlyQuery.data,
     monthlyQuery.loading,
     monthlyQuery.error,
+    netNewMonthly.isAvailable,
+    netNewMonthly.loading,
+    netNewMonthly.error,
+    netNewMonthly.netNewMicrosByGroupValue,
     oneTimeGqlField,
     monthlyGqlField,
     objectMetadataItem,
